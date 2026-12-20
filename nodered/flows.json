@@ -1,0 +1,619 @@
+[
+  {
+    "id": "a1cafe0000000001",
+    "type": "tab",
+    "label": "Distributeur à café",
+    "disabled": false,
+    "info": "Supervision web du TP1 (M2 Supervision).\nLecture K,D,L,S,C par abonnement OPC UA, commande par sel_sup + ta_sup.\nAdresse du PLC : noeud de configuration OpcUa-Endpoint.",
+    "env": []
+  },
+  {
+    "id": "a1cafe00000000e1",
+    "type": "OpcUa-Endpoint",
+    "name": "PLC S7-1510",
+    "endpoint": "opc.tcp://169.254.6.100:4840",
+    "secpol": "None",
+    "secmode": "None",
+    "none": true,
+    "login": false,
+    "usercert": false,
+    "usercertificate": "",
+    "userprivatekey": ""
+  },
+  {
+    "id": "a1cafe00000000b1",
+    "type": "ui-base",
+    "name": "Supervision café",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "allowInstall": false
+  },
+  {
+    "id": "a1cafe00000000b2",
+    "type": "ui-theme",
+    "name": "Thème café",
+    "colors": {
+      "surface": "#4e342e",
+      "primary": "#6d4c41",
+      "bgPage": "#f5f5f5",
+      "groupBg": "#ffffff",
+      "groupOutline": "#d9d9e0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "6px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "a1cafe00000000b3",
+    "type": "ui-page",
+    "name": "Distributeur à café",
+    "ui": "a1cafe00000000b1",
+    "path": "/cafe",
+    "icon": "coffee",
+    "layout": "grid",
+    "theme": "a1cafe00000000b2",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": 0,
+        "cols": 3
+      },
+      {
+        "name": "Tablet",
+        "px": 576,
+        "cols": 6
+      },
+      {
+        "name": "Small Desktop",
+        "px": 768,
+        "cols": 9
+      },
+      {
+        "name": "Desktop",
+        "px": 1024,
+        "cols": 12
+      }
+    ],
+    "tabs": [],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "a1cafe00000000c1",
+    "type": "ui-group",
+    "name": "Commande",
+    "page": "a1cafe00000000b3",
+    "width": 4,
+    "height": 1,
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default",
+    "keepLoaded": false,
+    "tab": ""
+  },
+  {
+    "id": "a1cafe00000000c2",
+    "type": "ui-group",
+    "name": "Sorties du PLC",
+    "page": "a1cafe00000000b3",
+    "width": 8,
+    "height": 1,
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default",
+    "keepLoaded": false,
+    "tab": ""
+  },
+  {
+    "id": "a1cafe0000000010",
+    "type": "comment",
+    "z": "a1cafe0000000001",
+    "name": "1) LECTURE : abonnement OPC UA aux variables du PLC -> voyants",
+    "info": "",
+    "x": 290,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "a1cafe0000000011",
+    "type": "comment",
+    "z": "a1cafe0000000001",
+    "name": "2) COMMANDE : liste déroulante + Servir -> sel_sup puis ta_sup (impulsion)",
+    "info": "",
+    "x": 320,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "a1cafe0000000013",
+    "type": "inject",
+    "z": "a1cafe0000000001",
+    "name": "Démarrage + toutes les 10 s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "10",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "",
+    "payloadType": "str",
+    "x": 170,
+    "y": 100,
+    "wires": [
+      [
+        "a1cafe0000000014"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe0000000014",
+    "type": "function",
+    "z": "a1cafe0000000001",
+    "g": null,
+    "name": "Variables à surveiller",
+    "func": "// ---- Adressage OPC UA (à adapter si le DB n'a pas ce nom) ----\nconst NS = 3;\nconst DB = \"DB_OPCUA\";\nconst nodeId = (tag) => `ns=${NS};s=\"${DB}\".\"${tag}\"`;\n\n// Liste des variables du PLC à surveiller (abonnement OPC UA).\n// K..C : sorties boisson (obligatoire, TP §9.4)\n// ta..t0, ta_sup, sel_sup : diagnostic (si exposées dans le DB)\nconst tags = [\"K\", \"D\", \"L\", \"S\", \"C\", \"ta\", \"t3\", \"t2\", \"t1\", \"t0\", \"ta_sup\", \"sel_sup\"];\n\n// On émet un message par variable : le noeud client OPC UA crée\n// un \"monitored item\" pour chacun (s'il existe déjà, rien n'est dupliqué).\nreturn [tags.map(t => ({\n    topic: nodeId(t),\n    datatype: t === \"sel_sup\" ? \"Byte\" : \"Boolean\",\n    payload: \"\"\n}))];\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      [
+        "a1cafe0000000015"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe0000000015",
+    "type": "OpcUa-Client",
+    "z": "a1cafe0000000001",
+    "endpoint": "a1cafe00000000e1",
+    "action": "subscribe",
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "time": "200",
+    "timeUnit": "ms",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "maxChunkCount": 1,
+    "maxMessageSize": 8192,
+    "receiveBufferSize": 8192,
+    "sendBufferSize": 8192,
+    "setstatusandtime": false,
+    "keepsessionalive": true,
+    "name": "Abonnement PLC",
+    "applicationName": "",
+    "applicationUri": "",
+    "x": 620,
+    "y": 100,
+    "wires": [
+      [
+        "a1cafe0000000016"
+      ],
+      [
+        "a1cafe0000000016"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "a1cafe0000000016",
+    "type": "function",
+    "z": "a1cafe0000000001",
+    "g": null,
+    "name": "Mise en forme de l'état",
+    "func": "// Reçoit :\n//  - sortie 1 du client : une variable qui a changé (msg.topic = NodeId)\n//  - sortie 2 du client : l'état de la connexion (msg.status)\n// Met à jour l'état complet (mémorisé dans le contexte du flow)\n// et l'envoie au dashboard.\nconst etat = flow.get(\"etat\") || {};\n\n// Statuts du noeud OPC UA qui signifient \"pas de liaison avec le PLC\"\nconst KO = [\"create client\", \"connecting\", \"reconnect\", \"closed\", \"session closed\",\n            \"error\", \"invalid session\", \"invalid endpoint\", \"disconnected\",\n            \"connection error\", \"terminated\", \"no client\"];\n\nif (msg.status !== undefined && msg.topic === undefined) {\n    etat._cnx = msg.status;            // \"connected\", \"active subscribed\", ...\n    etat._ok = !KO.includes(msg.status);\n} else {\n    const m = typeof msg.topic === \"string\" && msg.topic.match(/\\.\"([^\"]+)\"$/);\n    if (!m) return null;               // ex. message \"subscriptionId\"\n    etat[m[1]] = msg.payload;\n    etat._ok = true;                   // une valeur arrive : la liaison est bonne\n}\n\n// --- Texte clair : quelle boisson correspond aux sorties ? ---\nconst BOISSONS = [\"Café non sucré\", \"Café sucré\", \"Café au lait\", \"Café au lait sucré\", \"Décaféiné non sucré\", \"Décaféiné sucré\", \"Décaféiné au lait\", \"Décaféiné au lait sucré\", \"Chocolat\", \"Cappuccino\"];\nconst NOMS = { K: \"Café\", D: \"Décaféiné\", L: \"Lait\", S: \"Sucre\", C: \"Chocolat\" };\nfunction attendu(n) {               // équations du TP §4\n    const ta = true, t3 = !!(n & 8), t2 = !!(n & 4), t1 = !!(n & 2), t0 = !!(n & 1);\n    return { K: ta && !t2 && (!t3 || t0), D: ta && t2, L: ta && (t3 || t1),\n             S: ta && (t3 || t0), C: ta && t3 };\n}\nconst actifs = Object.keys(NOMS).filter(k => etat[k]);\nlet texte = \"Aucune boisson en cours\";\nif (actifs.length) {\n    let nom = \"Combinaison inconnue\";\n    for (let n = 0; n <= 9; n++) {\n        const a = attendu(n);\n        if (Object.keys(NOMS).every(k => a[k] === !!etat[k])) { nom = BOISSONS[n]; break; }\n    }\n    texte = nom + \" : \" + actifs.map(k => NOMS[k]).join(\" + \");\n}\netat._texte = texte;\netat._maj = new Date().toLocaleTimeString(\"fr-FR\");\n\nflow.set(\"etat\", etat);\nreturn { payload: Object.assign({}, etat) };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 840,
+    "y": 100,
+    "wires": [
+      [
+        "a1cafe0000000017"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe0000000017",
+    "type": "ui-template",
+    "z": "a1cafe0000000001",
+    "group": "a1cafe00000000c2",
+    "page": "",
+    "ui": "",
+    "name": "Voyants K D L S C + texte clair",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "head": "",
+    "format": "<template>\n  <div class=\"cafe-sup\">\n    <div class=\"cafe-cnx\" :class=\"cnxOk ? 'ok' : 'ko'\">\n      {{ cnxOk ? 'PLC connecté' : 'PLC non connecté (' + (etat._cnx || 'en attente') + ')' }}\n    </div>\n\n    <div class=\"cafe-leds\">\n      <div v-for=\"t in tags\" :key=\"t.id\" class=\"cafe-led-box\">\n        <div class=\"cafe-led\" :class=\"{ on: etat[t.id] }\">{{ t.id }}</div>\n        <div class=\"cafe-lbl\">{{ t.nom }}</div>\n      </div>\n    </div>\n\n    <div class=\"cafe-texte\">{{ etat._texte || 'En attente des données du PLC...' }}</div>\n\n    <div class=\"cafe-diag\">\n      Entrées : ta={{ b(etat.ta) }} t3={{ b(etat.t3) }} t2={{ b(etat.t2) }} t1={{ b(etat.t1) }} t0={{ b(etat.t0) }}\n      &nbsp;|&nbsp; Supervision : ta_sup={{ b(etat.ta_sup) }} sel_sup={{ etat.sel_sup ?? '-' }}\n    </div>\n    <div class=\"cafe-maj\">Mise à jour : {{ etat._maj || '-' }}</div>\n  </div>\n</template>\n\n<script>\nexport default {\n  data () {\n    return {\n      tags: [\n        { id: 'K', nom: 'Café' }, { id: 'D', nom: 'Décaféiné' }, { id: 'L', nom: 'Lait' },\n        { id: 'S', nom: 'Sucre' }, { id: 'C', nom: 'Chocolat' }\n      ]\n    }\n  },\n  computed: {\n    etat () { return (this.msg && this.msg.payload) || {} },\n    cnxOk () { return this.etat._ok === true }\n  },\n  methods: {\n    b (v) { return v === undefined ? '-' : (v ? 1 : 0) }\n  }\n}\n</script>\n\n<style>\n.cafe-sup { font-family: sans-serif; }\n.cafe-cnx { padding: 6px 10px; border-radius: 4px; color: #fff; font-weight: bold; margin-bottom: 12px; }\n.cafe-cnx.ok { background: #2e9e44; }\n.cafe-cnx.ko { background: #c62828; }\n.cafe-leds { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }\n.cafe-led-box { text-align: center; }\n.cafe-led { width: 56px; height: 56px; border-radius: 50%; background: #d9d9d9; border: 3px solid #555;\n            display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; }\n.cafe-led.on { background: #43d65a; box-shadow: 0 0 14px #43d65a; }\n.cafe-lbl { margin-top: 4px; font-size: 13px; }\n.cafe-texte { text-align: center; font-size: 20px; font-weight: bold; margin: 16px 0 8px; }\n.cafe-diag { font-family: monospace; font-size: 12px; color: #666; text-align: center; }\n.cafe-maj { font-size: 11px; color: #999; text-align: center; margin-top: 4px; }\n</style>\n",
+    "noerr": 0,
+    "storeOutMessages": true,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1080,
+    "y": 100,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "a1cafe0000000018",
+    "type": "ui-dropdown",
+    "z": "a1cafe0000000001",
+    "group": "a1cafe00000000c1",
+    "name": "Choix boisson",
+    "label": "Boisson",
+    "tooltip": "",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "multiple": false,
+    "chips": false,
+    "clearable": false,
+    "options": [
+      {
+        "label": "0 - Café non sucré",
+        "value": "0",
+        "type": "str"
+      },
+      {
+        "label": "1 - Café sucré",
+        "value": "1",
+        "type": "str"
+      },
+      {
+        "label": "2 - Café au lait",
+        "value": "2",
+        "type": "str"
+      },
+      {
+        "label": "3 - Café au lait sucré",
+        "value": "3",
+        "type": "str"
+      },
+      {
+        "label": "4 - Décaféiné non sucré",
+        "value": "4",
+        "type": "str"
+      },
+      {
+        "label": "5 - Décaféiné sucré",
+        "value": "5",
+        "type": "str"
+      },
+      {
+        "label": "6 - Décaféiné au lait",
+        "value": "6",
+        "type": "str"
+      },
+      {
+        "label": "7 - Décaféiné au lait sucré",
+        "value": "7",
+        "type": "str"
+      },
+      {
+        "label": "8 - Chocolat",
+        "value": "8",
+        "type": "str"
+      },
+      {
+        "label": "9 - Cappuccino",
+        "value": "9",
+        "type": "str"
+      }
+    ],
+    "payload": "",
+    "topic": "topic",
+    "topicType": "msg",
+    "className": "",
+    "typeIsComboBox": false,
+    "msgTrigger": "onChange",
+    "x": 140,
+    "y": 260,
+    "wires": [
+      [
+        "a1cafe0000000019"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe0000000019",
+    "type": "function",
+    "z": "a1cafe0000000001",
+    "g": null,
+    "name": "Mémoriser la sélection",
+    "func": "// Mémorise la boisson choisie dans la liste déroulante (0..9).\nconst n = parseInt(msg.payload, 10);\nflow.set(\"selection\", Number.isInteger(n) ? n : null);\nreturn null;\n",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "a1cafe000000001a",
+    "type": "ui-button",
+    "z": "a1cafe0000000001",
+    "group": "a1cafe00000000c1",
+    "name": "Servir",
+    "label": "Servir",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "",
+    "bgcolor": "",
+    "className": "",
+    "icon": "coffee",
+    "iconPosition": "left",
+    "payload": "servir",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 130,
+    "y": 320,
+    "wires": [
+      [
+        "a1cafe000000001b"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe000000001b",
+    "type": "function",
+    "z": "a1cafe0000000001",
+    "g": null,
+    "name": "Commande supervision",
+    "func": "// ---- Adressage OPC UA (à adapter si le DB n'a pas ce nom) ----\nconst NS = 3;\nconst DB = \"DB_OPCUA\";\nconst nodeId = (tag) => `ns=${NS};s=\"${DB}\".\"${tag}\"`;\n\n// Clic sur \"Servir\" : écrit sel_sup PUIS ta_sup = 1 (TP §9.3).\nconst n = flow.get(\"selection\");\nif (!Number.isInteger(n) || n < 0 || n > 9) {\n    node.warn(\"Aucune boisson sélectionnée\");\n    return null;\n}\nconst sel = { topic: nodeId(\"sel_sup\"), datatype: \"Byte\", payload: n };       // USINT\nconst ta  = { topic: nodeId(\"ta_sup\"),  datatype: \"Boolean\", payload: true };\nnode.status({ fill: \"green\", shape: \"dot\", text: `boisson ${n}` });\n// Sortie 1 : sel_sup tout de suite.\n// Sortie 2 : ta_sup = 1, retardé de 100 ms par le noeud delay pour\n//            être sûr que sel_sup est déjà écrit quand ta_sup arrive.\nreturn [sel, ta];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 320,
+    "wires": [
+      [
+        "a1cafe0000000020"
+      ],
+      [
+        "a1cafe000000001c",
+        "a1cafe000000001d"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe000000001c",
+    "type": "delay",
+    "z": "a1cafe0000000001",
+    "name": "100 ms",
+    "pauseType": "delay",
+    "timeout": "100",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 590,
+    "y": 340,
+    "wires": [
+      [
+        "a1cafe0000000020"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe000000001d",
+    "type": "function",
+    "z": "a1cafe0000000001",
+    "g": null,
+    "name": "Fin d'impulsion ta_sup",
+    "func": "// Fin d'impulsion : remet ta_sup à 0 après PULSE_MS.\n// PULSE_MS = 0  -> ta_sup reste à 1 (mode maintenu, arrêt par le bouton).\n// Doit être identique à PULSE_S dans config.py côté Python.\nconst PULSE_MS = 2000;\nif (PULSE_MS <= 0) return null;\n\n// Nouveau clic avant la fin : on relance le chrono au lieu d'empiler.\nclearTimeout(context.get(\"timer\"));\nconst t = setTimeout(() => {\n    node.send({ topic: msg.topic, datatype: \"Boolean\", payload: false });\n    node.status({ fill: \"grey\", shape: \"ring\", text: \"ta_sup = 0\" });\n}, PULSE_MS);\ncontext.set(\"timer\", t);\nnode.status({ fill: \"green\", shape: \"dot\", text: \"ta_sup = 1\" });\nreturn null;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "clearTimeout(context.get(\"timer\"));\n",
+    "libs": [],
+    "x": 610,
+    "y": 400,
+    "wires": [
+      [
+        "a1cafe0000000020"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe000000001e",
+    "type": "ui-button",
+    "z": "a1cafe0000000001",
+    "group": "a1cafe00000000c1",
+    "name": "Arrêter",
+    "label": "Arrêter (ta_sup = 0)",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "",
+    "bgcolor": "",
+    "className": "",
+    "icon": "stop",
+    "iconPosition": "left",
+    "payload": "stop",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "#c62828",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 150,
+    "y": 460,
+    "wires": [
+      [
+        "a1cafe000000001f"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe000000001f",
+    "type": "function",
+    "z": "a1cafe0000000001",
+    "g": null,
+    "name": "Relâcher ta_sup",
+    "func": "// ---- Adressage OPC UA (à adapter si le DB n'a pas ce nom) ----\nconst NS = 3;\nconst DB = \"DB_OPCUA\";\nconst nodeId = (tag) => `ns=${NS};s=\"${DB}\".\"${tag}\"`;\n\n// Bouton \"Arrêter\" : rend la main au TP700 / clavier.\nreturn { topic: nodeId(\"ta_sup\"), datatype: \"Boolean\", payload: false };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 460,
+    "wires": [
+      [
+        "a1cafe0000000020"
+      ]
+    ]
+  },
+  {
+    "id": "a1cafe0000000020",
+    "type": "OpcUa-Client",
+    "z": "a1cafe0000000001",
+    "endpoint": "a1cafe00000000e1",
+    "action": "write",
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "time": 10,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "maxChunkCount": 1,
+    "maxMessageSize": 8192,
+    "receiveBufferSize": 8192,
+    "sendBufferSize": 8192,
+    "setstatusandtime": false,
+    "keepsessionalive": true,
+    "name": "Écriture PLC",
+    "applicationName": "",
+    "applicationUri": "",
+    "x": 860,
+    "y": 340,
+    "wires": [
+      [
+        "a1cafe0000000021"
+      ],
+      [
+        "a1cafe0000000022"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "a1cafe0000000021",
+    "type": "debug",
+    "z": "a1cafe0000000001",
+    "name": "Résultat écriture",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1080,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "a1cafe0000000022",
+    "type": "debug",
+    "z": "a1cafe0000000001",
+    "name": "Etat / erreurs client écriture",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1110,
+    "y": 380,
+    "wires": []
+  }
+]

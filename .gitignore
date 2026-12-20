@@ -1,0 +1,14 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Documents de travail, hors dépôt
+*.pdf
+rapport_supervision.html
+supervision_cafe.html
+
+# Éditeur / système
+.vscode/
+.idea/
+Thumbs.db
